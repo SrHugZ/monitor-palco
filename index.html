@@ -531,6 +531,18 @@ function conectarWS() {
         document.querySelectorAll('.conn-dot').forEach(d => d.style.background = cor);
         if (!msg.agente) showToast('⚠️ Agente local offline');
       }
+      if (msg.type === 'state' && msg.data) {
+        Object.entries(msg.data).forEach(([key, val]) => {
+          faderValues[key] = val;
+          const el = document.querySelector(`input[data-key="${key}"]`);
+          const dbEl = document.getElementById(`db-${key}`);
+          if (el) el.value = val;
+          if (dbEl) {
+            dbEl.textContent = percentToDb(val);
+            dbEl.className = 'ch-db' + (val === 0 ? ' zero' : '');
+          }
+        });
+      }
     } catch {}
   };
   ws.onerror = () => { wsOk = false; };
