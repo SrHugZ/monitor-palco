@@ -1,0 +1,14 @@
+{
+  "name": "monitor-palco",
+  "version": "1.0.0",
+  "description": "Sistema de controle de monitor de palco para Waldman MATRIX 26",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "agente": "node agente.js",
+    "dev": "node server.js"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
+}

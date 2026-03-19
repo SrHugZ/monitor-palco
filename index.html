@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Monitor de Palco</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&display=swap');
+
+  :root {
+    --bg: #0a0a0c;
+    --surface: #111116;
+    --surface2: #18181f;
+    --border: #2a2a35;
+    --accent: #00e5ff;
+    --accent2: #ff6b35;
+    --green: #00ff88;
+    --yellow: #ffcc00;
+    --red: #ff2244;
+    --text: #e8e8f0;
+    --muted: #555566;
+    --fader-track: #1e1e28;
+    --fader-thumb: #00e5ff;
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color: transparent; }
+  
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Rajdhani', sans-serif;
+    min-height: 100dvh;
+    overflow-x: hidden;
+    user-select: none;
+  }
+
+  /* ─── TELA DE SELEÇÃO ─── */
+  #screen-select {
+    display: flex;
+    flex-direction: column;
+    min-height: 100dvh;
+    padding: 0 0 24px;
+  }
+
+  .header {
+    background: linear-gradient(135deg, #0d0d12 0%, #13131c 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 20px 20px 16px;
+    position: relative;
+  }
+  .header::after {
+    content:'';
+    position:absolute;
+    bottom:0; left:0; right:0;
+    height:2px;
+    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+    opacity: 0.4;
+  }
+  .header-logo {
+    font-size: 10px;
+    letter-spacing: 4px;
+    color: var(--muted);
+    font-family: 'Share Tech Mono', monospace;
+    margin-bottom: 4px;
+  }
+  .header-title {
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    color: var(--text);
+  }
+  .header-title span { color: var(--accent); }
+  .header-sub {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 2px;
+    font-family: 'Share Tech Mono', monospace;
+  }
+
+  .section-label {
+    font-size: 10px;
+    letter-spacing: 3px;
+    color: var(--muted);
+    padding: 20px 20px 10px;
+    font-family: 'Share Tech Mono', monospace;
+  }
+
+  .musician-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    padding: 0 16px;
+  }
+
+  .musician-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px 14px;
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+    transition: all 0.15s ease;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    active-scale: 0.95;
+  }
+  .musician-card::before {
+    content:'';
+    position:absolute;
+    top:0; left:0; right:0; height:2px;
+    background: var(--card-color, var(--accent));
+    opacity: 0.7;
+  }
+  .musician-card:active {
+    transform: scale(0.96);
+    border-color: var(--card-color, var(--accent));
+    background: #16161e;
+  }
+  .card-icon {
+    font-size: 26px;
+    line-height: 1;
+  }
+  .card-name {
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    color: var(--text);
+  }
+  .card-bus {
+    font-size: 10px;
+    font-family: 'Share Tech Mono', monospace;
+    color: var(--muted);
+  }
+  .card-arrow {
+    position: absolute;
+    right: 12px;
+    bottom: 12px;
+    font-size: 18px;
+    color: var(--card-color, var(--accent));
+    opacity: 0.5;
+  }
+
+  /* ─── TELA DO MÚSICO ─── */
+  #screen-musician {
+    display: none;
+    flex-direction: column;
+    min-height: 100dvh;
+  }
+
+  .musician-header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+  .btn-back {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 18px;
+    padding: 6px 12px;
+    cursor: pointer;
+    line-height: 1;
+  }
+  .btn-back:active { opacity: 0.7; }
+  .musician-header-info { flex: 1; }
+  .musician-header-name {
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 1;
+  }
+  .musician-header-bus {
+    font-size: 11px;
+    font-family: 'Share Tech Mono', monospace;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  /* VU meter do próprio canal */
+  .self-section {
+    padding: 16px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+  }
+  .self-label {
+    font-size: 10px;
+    letter-spacing: 3px;
+    color: var(--muted);
+    font-family: 'Share Tech Mono', monospace;
+    margin-bottom: 10px;
+  }
+  .self-controls {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .vu-bar-wrap {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .vu-bar-track {
+    height: 8px;
+    background: var(--fader-track);
+    border-radius: 4px;
+    overflow: hidden;
+    position: relative;
+  }
+  .vu-bar-fill {
+    height: 100%;
+    border-radius: 4px;
+    transition: width 0.08s ease;
+    background: linear-gradient(90deg, var(--green) 0%, var(--yellow) 75%, var(--red) 100%);
+    width: 0%;
+  }
+  .vu-label { font-size: 9px; color: var(--muted); font-family: 'Share Tech Mono', monospace; }
+
+  /* Botão mute próprio */
+  .btn-mute-self {
+    background: var(--surface2);
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    color: var(--muted);
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 10px 14px;
+    cursor: pointer;
+    letter-spacing: 1px;
+    transition: all 0.15s;
+    text-align: center;
+    min-width: 68px;
+  }
+  .btn-mute-self.muted {
+    background: #2a0a0f;
+    border-color: var(--red);
+    color: var(--red);
+  }
+  .btn-mute-self:active { transform: scale(0.94); }
+
+  /* Botão mute geral */
+  .all-mute-row {
+    padding: 10px 16px;
+    background: var(--bg);
+  }
+  .btn-all-mute {
+    width: 100%;
+    background: var(--surface2);
+    border: 1.5px solid #3a1520;
+    border-radius: 10px;
+    color: #aa3344;
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 10px;
+    cursor: pointer;
+    letter-spacing: 2px;
+    transition: all 0.15s;
+  }
+  .btn-all-mute.active {
+    background: #2a0a0f;
+    border-color: var(--red);
+    color: var(--red);
+    box-shadow: 0 0 12px rgba(255,34,68,0.25);
+  }
+  .btn-all-mute:active { transform: scale(0.98); }
+
+  /* ─── FADERS DE MONITOR ─── */
+  .mix-section {
+    padding: 6px 16px 24px;
+    flex: 1;
+  }
+  .mix-label {
+    font-size: 10px;
+    letter-spacing: 3px;
+    color: var(--muted);
+    font-family: 'Share Tech Mono', monospace;
+    padding: 12px 0 8px;
+  }
+
+  .channel-strip {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    margin-bottom: 8px;
+    overflow: hidden;
+    transition: border-color 0.15s;
+  }
+  .channel-strip.is-self {
+    border-color: #2a3a2a;
+  }
+  .channel-strip-header {
+    display: flex;
+    align-items: center;
+    padding: 10px 14px 8px;
+    gap: 10px;
+  }
+  .ch-icon { font-size: 18px; }
+  .ch-info { flex: 1; }
+  .ch-name {
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.3px;
+    line-height: 1;
+  }
+  .ch-bus {
+    font-size: 10px;
+    font-family: 'Share Tech Mono', monospace;
+    color: var(--muted);
+    margin-top: 1px;
+  }
+  .ch-db {
+    font-size: 13px;
+    font-family: 'Share Tech Mono', monospace;
+    color: var(--accent);
+    min-width: 42px;
+    text-align: right;
+  }
+  .ch-db.zero { color: var(--muted); }
+
+  .fader-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 14px 12px;
+  }
+  .fader-icon-min { font-size: 10px; color: var(--muted); }
+  .fader-icon-max { font-size: 14px; color: var(--muted); }
+
+  /* Fader range horizontal */
+  input[type=range] {
+    -webkit-appearance: none;
+    appearance: none;
+    flex: 1;
+    height: 28px;
+    background: transparent;
+    cursor: pointer;
+    touch-action: none;
+  }
+  input[type=range]::-webkit-slider-runnable-track {
+    height: 6px;
+    background: var(--fader-track);
+    border-radius: 3px;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: var(--thumb-color, var(--accent));
+    border: 3px solid var(--bg);
+    box-shadow: 0 0 8px var(--thumb-color, var(--accent)), 0 2px 6px rgba(0,0,0,0.5);
+    margin-top: -11px;
+    transition: transform 0.1s, box-shadow 0.1s;
+  }
+  input[type=range]:active::-webkit-slider-thumb {
+    transform: scale(1.2);
+    box-shadow: 0 0 16px var(--thumb-color, var(--accent));
+  }
+
+  /* Self fader destaque */
+  .channel-strip.is-self input[type=range]::-webkit-slider-runnable-track {
+    background: #1a2a1a;
+  }
+
+  /* ─── BADGE "VOCÊ" ─── */
+  .badge-self {
+    font-size: 9px;
+    letter-spacing: 1px;
+    background: rgba(0,255,136,0.15);
+    color: var(--green);
+    border: 1px solid rgba(0,255,136,0.3);
+    border-radius: 4px;
+    padding: 1px 5px;
+    font-family: 'Share Tech Mono', monospace;
+  }
+
+  /* ─── TOAST ─── */
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: #1c1c24;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 20px;
+    font-size: 13px;
+    color: var(--text);
+    font-family: 'Share Tech Mono', monospace;
+    transition: transform 0.3s ease;
+    z-index: 100;
+    white-space: nowrap;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+
+  /* ─── STATUS CONECTADO ─── */
+  .conn-dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: var(--green);
+    box-shadow: 0 0 6px var(--green);
+    animation: pulse-dot 2s infinite;
+  }
+  @keyframes pulse-dot {
+    0%,100% { opacity:1; }
+    50% { opacity:0.4; }
+  }
+  .conn-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 16px;
+    font-size: 10px;
+    font-family: 'Share Tech Mono', monospace;
+    color: var(--muted);
+    border-top: 1px solid var(--border);
+    margin-top: auto;
+  }
+
+  /* animação de entrada */
+  @keyframes fadeUp {
+    from { opacity:0; transform: translateY(16px); }
+    to { opacity:1; transform: translateY(0); }
+  }
+  .musician-card { animation: fadeUp 0.3s ease both; }
+  .musician-card:nth-child(1) { animation-delay: 0.04s; }
+  .musician-card:nth-child(2) { animation-delay: 0.08s; }
+  .musician-card:nth-child(3) { animation-delay: 0.12s; }
+  .musician-card:nth-child(4) { animation-delay: 0.16s; }
+  .musician-card:nth-child(5) { animation-delay: 0.20s; }
+  .musician-card:nth-child(6) { animation-delay: 0.24s; }
+  .musician-card:nth-child(7) { animation-delay: 0.28s; }
+  .musician-card:nth-child(8) { animation-delay: 0.32s; }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════
+     TELA 1: SELEÇÃO DE MÚSICO
+═══════════════════════════════════ -->
+<div id="screen-select">
+  <div class="header">
+    <div class="header-logo">WALDMAN MATRIX 26 · MONITOR CONTROL</div>
+    <div class="header-title">CONTROLE DE <span>PALCO</span></div>
+    <div class="header-sub">Selecione seu instrumento</div>
+  </div>
+
+  <div class="section-label">MÚSICOS</div>
+  <div class="musician-grid" id="musician-grid"></div>
+
+  <div class="conn-row">
+    <div class="conn-dot"></div>
+    192.168.1.114 · MATRIX 26
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════
+     TELA 2: CONTROLE DO MÚSICO
+═══════════════════════════════════ -->
+<div id="screen-musician">
+  <div class="musician-header">
+    <button class="btn-back" onclick="goBack()">‹</button>
+    <div class="musician-header-info">
+      <div class="musician-header-name" id="mh-name">—</div>
+      <div class="musician-header-bus" id="mh-bus">—</div>
+    </div>
+    <div class="conn-dot"></div>
+  </div>
+
+  <!-- VU + mute próprio -->
+  <div class="self-section">
+    <div class="self-label">SEU CANAL · ENTRADA</div>
+    <div class="self-controls">
+      <div class="vu-bar-wrap">
+        <div class="vu-bar-track"><div class="vu-bar-fill" id="vu-L"></div></div>
+        <div class="vu-label">L</div>
+        <div class="vu-bar-track"><div class="vu-bar-fill" id="vu-R"></div></div>
+        <div class="vu-label">R</div>
+      </div>
+      <button class="btn-mute-self" id="btn-mute-self" onclick="toggleSelfMute()">
+        🎙 MUTE
+      </button>
+    </div>
+  </div>
+
+  <!-- All mute -->
+  <div class="all-mute-row">
+    <button class="btn-all-mute" id="btn-all-mute" onclick="toggleAllMute()">
+      ⛔ ALL MUTE — SILENCIAR TUDO
+    </button>
+  </div>
+
+  <!-- Faders de mix -->
+  <div class="mix-section">
+    <div class="mix-label">O QUE VOCÊ OUVE NO FONE</div>
+    <div id="fader-list"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ─── CONFIGURAÇÃO DO MIXER ───
+// ← Troque pelo endereço do seu servidor após o deploy
+const SERVIDOR_WS = 'ws://SEU-SERVIDOR.com:3000';
+let ws = null;
+let wsOk = false;
+
+function conectarWS() {
+  ws = new WebSocket(SERVIDOR_WS);
+  ws.onopen = () => {
+    wsOk = true;
+    document.querySelectorAll('.conn-dot').forEach(d => d.style.background = 'var(--green)');
+  };
+  ws.onmessage = (e) => {
+    try {
+      const msg = JSON.parse(e.data);
+      if (msg.type === 'status') {
+        const cor = msg.agente ? 'var(--green)' : 'var(--yellow)';
+        document.querySelectorAll('.conn-dot').forEach(d => d.style.background = cor);
+        if (!msg.agente) showToast('⚠️ Agente local offline');
+      }
+    } catch {}
+  };
+  ws.onerror = () => { wsOk = false; };
+  ws.onclose = () => {
+    wsOk = false;
+    document.querySelectorAll('.conn-dot').forEach(d => d.style.background = 'var(--red)');
+    setTimeout(conectarWS, 5000);
+  };
+}
+conectarWS();
+
+// Saídas BUS (o que cada músico ouve no fone)
+const BUSES = [
+  { id: 1, name: 'Púlpito',   bus: 'BUS1' },
+  { id: 2, name: 'Vocal',     bus: 'BUS2' },
+  { id: 3, name: 'Galeria',   bus: 'BUS3' },
+  { id: 4, name: 'Bateria',   bus: 'BUS4' },
+  { id: 5, name: 'Baixo',     bus: 'BUS5' },
+  { id: 6, name: 'Guitarra',  bus: 'BUS6' },
+  { id: 7, name: 'Teclado 1', bus: 'BUS7' },
+  { id: 8, name: 'Teclado 2', bus: 'BUS8' },
+];
+
+// Entradas dos músicos (para VU e mute)
+const MUSICIANS = [
+  { id: 4, name: 'Bateria',   icon: '🥁', busOut: 4, color: '#ff2244', inNums: [14] },
+  { id: 5, name: 'Baixo',     icon: '🎸', busOut: 5, color: '#ff9900', inNums: [12] },
+  { id: 6, name: 'Guitarra',  icon: '🎸', busOut: 6, color: '#00ff88', inNums: [8,9] },
+  { id: 7, name: 'Teclado 1', icon: '🎹', busOut: 7, color: '#ffcc00', inNums: [13] },
+  { id: 8, name: 'Teclado 2', icon: '🎹', busOut: 8, color: '#44aaff', inNums: [10,11] },
+];
+
+// Canais que aparecem nos faders do fone (apenas instrumentos)
+// Stereo agrupado: guitarra (8+9) e teclado 2 (10+11) viram um fader só
+const FONE_CHANNELS = [
+  { key: 'bateria',   name: 'Bateria',   icon: '🥁', inNums: [14], color: '#ff2244' },
+  { key: 'baixo',     name: 'Baixo',     icon: '🎸', inNums: [12], color: '#ff9900' },
+  { key: 'guitarra',  name: 'Guitarra',  icon: '🎸', inNums: [8,9],  color: '#00ff88', stereo: true },
+  { key: 'teclado1',  name: 'Teclado 1', icon: '🎹', inNums: [13], color: '#ffcc00' },
+  { key: 'teclado2',  name: 'Teclado 2', icon: '🎹', inNums: [10,11], color: '#44aaff', stereo: true },
+  { key: 'violao',    name: 'Violão',    icon: '🪕', inNums: [15], color: '#cc88ff' },
+];
+
+let currentMusician = null;
+let selfMuted = false;
+let allMuted = false;
+let vuInterval = null;
+let faderValues = {}; // busId → 0..100 (%)
+let lastSentValues = {};
+
+// ─── RENDERIZAR CARDS DE SELEÇÃO ───
+function renderSelect() {
+  const grid = document.getElementById('musician-grid');
+  grid.innerHTML = '';
+  MUSICIANS.forEach((m, i) => {
+    const card = document.createElement('div');
+    card.className = 'musician-card';
+    card.style.setProperty('--card-color', m.color);
+    card.style.animationDelay = (i * 0.05) + 's';
+    card.innerHTML = `
+      <div class="card-icon">${m.icon}</div>
+      <div class="card-name">${m.name}</div>
+      <div class="card-bus">OUT → BUS${m.busOut}</div>
+      <div class="card-arrow">›</div>
+    `;
+    card.onclick = () => openMusician(m);
+    grid.appendChild(card);
+  });
+}
+
+// ─── ABRIR TELA DO MÚSICO ───
+function openMusician(m) {
+  currentMusician = m;
+  selfMuted = false;
+  allMuted = false;
+
+  document.getElementById('screen-select').style.display = 'none';
+  const ms = document.getElementById('screen-musician');
+  ms.style.display = 'flex';
+
+  document.getElementById('mh-name').textContent = m.icon + ' ' + m.name;
+  document.getElementById('mh-bus').textContent = `MONITOR → BUS${m.busOut} · ENTRADA: CH${m.inNums.join(', CH') || '—'}`;
+  document.getElementById('btn-mute-self').classList.remove('muted');
+  document.getElementById('btn-all-mute').classList.remove('active');
+
+  renderFaders(m);
+  startVU();
+}
+
+function goBack() {
+  clearInterval(vuInterval);
+  document.getElementById('screen-select').style.display = 'flex';
+  document.getElementById('screen-musician').style.display = 'none';
+  currentMusician = null;
+}
+
+// ─── RENDERIZAR FADERS ───
+function renderFaders(m) {
+  const list = document.getElementById('fader-list');
+  list.innerHTML = '';
+
+  // Monta lista: self primeiro, depois os outros
+  const sorted = [
+    ...FONE_CHANNELS.filter(ch => ch.inNums.some(n => m.inNums.includes(n))),
+    ...FONE_CHANNELS.filter(ch => !ch.inNums.some(n => m.inNums.includes(n))),
+  ];
+
+  sorted.forEach(ch => {
+    const isSelf = ch.inNums.some(n => m.inNums.includes(n));
+    const key = `bus${m.busOut}_${ch.key}`;
+    if (faderValues[key] === undefined) faderValues[key] = isSelf ? 80 : 60;
+    const val = faderValues[key];
+    const dbStr = percentToDb(val);
+    const chLabel = ch.stereo
+      ? `IN CH${ch.inNums[0]}+${ch.inNums[1]} (stereo) → BUS${m.busOut}`
+      : `IN CH${ch.inNums[0]} → BUS${m.busOut}`;
+    const thumbColor = isSelf ? m.color : ch.color;
+
+    const strip = document.createElement('div');
+    strip.className = 'channel-strip' + (isSelf ? ' is-self' : '');
+    strip.innerHTML = `
+      <div class="channel-strip-header">
+        <div class="ch-icon">${ch.icon}</div>
+        <div class="ch-info">
+          <div class="ch-name">${ch.name}${ch.stereo ? ' <span style="font-size:10px;color:var(--muted)">ST</span>' : ''} ${isSelf ? '<span class="badge-self">VOCÊ</span>' : ''}</div>
+          <div class="ch-bus">${chLabel}</div>
+        </div>
+        <div class="ch-db ${val === 0 ? 'zero' : ''}" id="db-${key}">${dbStr}</div>
+      </div>
+      <div class="fader-row">
+        <span class="fader-icon-min">○</span>
+        <input type="range" min="0" max="100" value="${val}"
+          style="--thumb-color: ${thumbColor}"
+          oninput="onFader(this, '${key}', ${m.busOut}, '${ch.key}', ${JSON.stringify(ch.inNums)})"
+          onchange="sendFader('${key}', ${m.busOut}, '${ch.key}', ${JSON.stringify(ch.inNums)})">
+        <span class="fader-icon-max">◉</span>
+      </div>
+    `;
+    list.appendChild(strip);
+  });
+}
+
+// ─── FADER LOGIC ───
+function onFader(el, key, busOut, chKey, inNums) {
+  const val = parseInt(el.value);
+  faderValues[key] = val;
+  const db = percentToDb(val);
+  const dbEl = document.getElementById(`db-${key}`);
+  if (dbEl) {
+    dbEl.textContent = db;
+    dbEl.className = 'ch-db' + (val === 0 ? ' zero' : '');
+  }
+}
+
+function sendFader(key, busOut, chKey, inNums) {
+  const val = faderValues[key] ?? 0;
+  if (lastSentValues[key] === val) return;
+  lastSentValues[key] = val;
+  const dbReal = percentToDbReal(val);
+  // Envia para todos os canais do grupo (ex: stereo L+R)
+  inNums.forEach(n => {
+    sendMixerCmd(`Nctrl SET GAIN IN ${n} = ${dbReal}`);
+  });
+  showToast(`${chKey.toUpperCase()} → BUS${busOut}: ${percentToDb(val)}`);
+}
+
+// ─── MUTE PRÓPRIO ───
+function toggleSelfMute() {
+  if (!currentMusician) return;
+  selfMuted = !selfMuted;
+  const btn = document.getElementById('btn-mute-self');
+  btn.classList.toggle('muted', selfMuted);
+  btn.textContent = selfMuted ? '🔇 MUTADO' : '🎙 MUTE';
+
+  const ch = currentMusician.inNums[0];
+  if (ch) {
+    sendMixerCmd(`Nctrl SET MUTE IN ${ch} ${selfMuted ? 'ON' : 'OFF'}`);
+    showToast(selfMuted ? `CH${ch} MUTADO` : `CH${ch} ATIVO`);
+  }
+}
+
+// ─── ALL MUTE ───
+function toggleAllMute() {
+  allMuted = !allMuted;
+  const btn = document.getElementById('btn-all-mute');
+  btn.classList.toggle('active', allMuted);
+  btn.textContent = allMuted ? '⛔ ALL MUTE ATIVO — TOQUE PARA ATIVAR SOM' : '⛔ ALL MUTE — SILENCIAR TUDO';
+  // Mute de todas as saídas
+  sendMixerCmd(`Nctrl SET MUTE STOUT 1 ${allMuted ? 'ON' : 'OFF'}`);
+  showToast(allMuted ? 'TUDO SILENCIADO' : 'SOM ATIVADO');
+}
+
+// ─── VU METER (simulado com polling) ───
+function startVU() {
+  clearInterval(vuInterval);
+  // Simulação de VU enquanto não há WebSocket disponível
+  vuInterval = setInterval(() => {
+    // Tenta buscar VU real do mixer
+    fetchVU();
+  }, 200);
+}
+
+function fetchVU() {
+  // VU animado enquanto agente não envia dados reais
+  simulateVU();
+}
+
+function simulateVU() {
+  // Animação realista de VU
+  const t = Date.now() / 1000;
+  const base = 0.4 + 0.3 * Math.sin(t * 2.3) + 0.15 * Math.sin(t * 7.1);
+  const noiseL = base + 0.1 * Math.random();
+  const noiseR = base + 0.1 * Math.random() - 0.05;
+  setVU('vu-L', Math.max(0, Math.min(1, noiseL)));
+  setVU('vu-R', Math.max(0, Math.min(1, noiseR)));
+}
+
+function setVU(id, val) {
+  const el = document.getElementById(id);
+  if (el) el.style.width = (val * 100) + '%';
+}
+
+// ─── COMUNICAÇÃO COM O MIXER (via WebSocket → agente → mixer) ───
+function sendMixerCmd(cmd) {
+  console.log('[CMD]', cmd);
+  if (ws && wsOk) {
+    ws.send(cmd);
+  } else {
+    console.warn('[CMD] WebSocket offline, comando não enviado:', cmd);
+    showToast('⚠️ Sem conexão com o servidor');
+  }
+}
+
+// ─── CONVERSÃO dB ───
+function percentToDb(pct) {
+  if (pct === 0) return '-∞';
+  if (pct >= 79 && pct <= 81) return '0 dB';
+  const db = percentToDbReal(pct);
+  return (db >= 0 ? '+' : '') + db + ' dB';
+}
+
+function percentToDbReal(pct) {
+  if (pct === 0) return -80;
+  // 80% = 0dB, 100% = +10dB, 0% = -80dB
+  const normalized = (pct - 80) / 20; // -4 a 1
+  return Math.round(normalized * 10 * 10) / 10;
+}
+
+// ─── TOAST ───
+let toastTimeout;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimeout);
+  toastTimeout = setTimeout(() => t.classList.remove('show'), 1800);
+}
+
+// ─── INIT ───
+renderSelect();
+</script>
+</body>
+</html>
